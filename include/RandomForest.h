@@ -22,7 +22,7 @@ private:
     cv::Mat createLabels(const ProcessedDataset& dataset, const std::vector<std::size_t>& indices) const;
 
 public:
-    RandomForest( int treeCount = 100, int maxDepth = 20, int minSampleCount = 2, std::uint32_t seed = 42);
+    RandomForest( int treeCount = 5, int maxDepth = 20, int minSampleCount = 2, std::uint32_t seed = 42);
 
     bool train(const ProcessedDataset& dataset, const DatasetSplit& split);
     bool predict(const ProcessedDataset& dataset, const std::vector<std::size_t>& indices, std::vector<std::uint8_t>& predictions);

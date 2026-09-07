@@ -4,8 +4,7 @@
 #include <iostream>
 
 void DataReporter::printStats(const std::string_view datasetName, const DatasetStats &datasetStats) {
-    std::cout << "=== " << datasetName << " ===\n";
-    std::cout << "Dataset Statistics\n";
+    std::cout << "=== " << datasetName << " ===\n\n";
 
     std::cout << "Total Rows : " <<datasetStats.totalRows << "\n";
     std::cout << "Normal Transactions : " << datasetStats.normalCount << "\n";

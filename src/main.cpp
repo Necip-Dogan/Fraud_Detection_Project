@@ -11,30 +11,13 @@
 #include "Metrics.h"
 #include "RandomForest.h"
 
-struct DatasetConfig {
-    const char* filePath;
-    const char* targetColumn;
-    const char* label;
-};
-
 int main() {
-    std::cout << "Fraud Detection System\n\n";
 
-    // Existing dataset statistics/reporting flow.
-    constexpr DatasetConfig datasets[] = {
-        { "Datas/BalancedData.csv",   "Class",   "Balanced Dataset"   },
-        { "Datas/ImbalancedData.csv", "isFraud", "Imbalanced Dataset" },
-    };
-
-    for (const auto& datasetConfig : datasets) {
-        DataLoader loader(datasetConfig.filePath, datasetConfig.targetColumn);
-        const DatasetStats stats = loader.getDatasetStats();
-        DataReporter::printStats(datasetConfig.label, stats);
-        std::cout << '\n';
-    }
+    std::cout << "\nFRAUD DETECTION SYSTEM\n\n";
 
     // -------------------- Balanced / CreditCard dataset --------------------
     {
+        DatasetStats stats;
         ProcessedDataset dataset;
         DatasetSplit split;
 
@@ -53,16 +36,27 @@ int main() {
                 std::cerr << "Invalid row found in BalancedData.csv\n";
                 return 1;
             }
+
+            ++stats.totalRows;
+            if (dataset.labels.back() == 0) {
+                ++stats.normalCount;
+            } else if (dataset.labels.back() == 1) {
+                ++stats.fraudCount;
+            }
         }
+
+        DataReporter::printStats("BalancedData.csv", stats);
+        std::cout << "\n";
 
         if (!DatasetSplitter::stratifiedSplit(dataset.labels, 0.8, 0.1, split)){
             std::cerr << "Balanced dataset split failed.\n";
             return 1;
         }
 
-        // Random Forest training / prediction / Metrics will go here.
+        // RANDOM FOREST
 
         RandomForest randomForest;
+
         if(!randomForest.train(dataset, split)){
             std::cerr << "Random Forest training failed for Balanced dataset.\n";
             return 1;
@@ -80,11 +74,11 @@ int main() {
             return 1;
         }
 
-        std::cout <<"Random Forest trained and predictions made for Balanced dataset.\n";
         std::cout <<"True Positives: " << metrics.truePositive << "\n";
         std::cout <<"True Negatives: " << metrics.trueNegative << "\n";
         std::cout <<"False Positives: " << metrics.falsePositive << "\n";
-        std::cout <<"False Negatives: " << metrics.falseNegative << "\n";
+        std::cout <<"False Negatives: " << metrics.falseNegative << "\n\n";
+
         std::cout <<"Accuracy: " << metrics.accuracy * 100 << "%\n";
         std::cout <<"Precision: " << metrics.precision * 100 << "%\n";
         std::cout <<"Recall: " << metrics.recall * 100 << "%\n";
@@ -93,6 +87,7 @@ int main() {
 
     // -------------------- Imbalanced / PaySim dataset --------------------
     {
+        DatasetStats stats;
         ProcessedDataset dataset;
         DatasetSplit split;
 
@@ -111,14 +106,24 @@ int main() {
                 std::cerr << "Invalid row found in ImbalancedData.csv\n";
                 return 1;
             }
+
+            ++stats.totalRows;
+            if (dataset.labels.back() == 0) {
+                ++stats.normalCount;
+            } else if (dataset.labels.back() == 1) {
+                ++stats.fraudCount;
+            }
         }
+
+        DataReporter::printStats("ImbalancedData.csv", stats);
+        std::cout << "\n";
 
         if (!DatasetSplitter::stratifiedSplit(dataset.labels, 0.8, 0.1, split)){
             std::cerr << "Imbalanced dataset split failed.\n";
             return 1;
         }
 
-        // Random Forest training / prediction / Metrics will go here.
+        // RANDOM FOREST
 
         RandomForest randomForest;
 
@@ -128,7 +133,6 @@ int main() {
         }
 
         std::vector<std::uint8_t> predictions;
-
         if(!randomForest.predict(dataset, split.testIndices, predictions)){
             std::cerr << "Random Forest prediction failed for Imbalanced dataset.\n";
             return 1;
@@ -140,11 +144,11 @@ int main() {
             return 1;
         }
 
-        std::cout <<"Random Forest trained and predictions made for Imbalanced dataset.\n";
         std::cout <<"True Positives: " << metrics.truePositive << "\n";
         std::cout <<"True Negatives: " << metrics.trueNegative << "\n";
         std::cout <<"False Positives: " << metrics.falsePositive << "\n";
-        std::cout <<"False Negatives: " << metrics.falseNegative << "\n";
+        std::cout <<"False Negatives: " << metrics.falseNegative << "\n\n";
+        
         std::cout <<"Accuracy: " << metrics.accuracy *100 << "%\n";
         std::cout <<"Precision: " << metrics.precision * 100 << "%\n";
         std::cout <<"Recall: " << metrics.recall * 100 << "%\n";
