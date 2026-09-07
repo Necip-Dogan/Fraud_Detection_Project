@@ -1,0 +1,15 @@
+# Datasets
+Datas/
+*.csv
+
+# Build
+build/
+CMakeFiles/
+CMakeCache.txt
+*.exe
+*.o
+*.obj
+
+# IDE
+.idea/
+.vscode/
