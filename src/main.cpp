@@ -10,6 +10,7 @@
 #include "DatasetSplitter.h"
 #include "Metrics.h"
 #include "RandomForest.h"
+#include "XGboost.h"
 
 int main() {
 
@@ -54,7 +55,7 @@ int main() {
         }
 
         // RANDOM FOREST
-
+/*
         RandomForest randomForest;
 
         if(!randomForest.train(dataset, split)){
@@ -82,7 +83,44 @@ int main() {
         std::cout <<"Accuracy: " << metrics.accuracy * 100 << "%\n";
         std::cout <<"Precision: " << metrics.precision * 100 << "%\n";
         std::cout <<"Recall: " << metrics.recall * 100 << "%\n";
-        std::cout <<"F1 Score: " << metrics.f1Score * 100 << "%\n\n";
+        std::cout <<"F1 Score: " << metrics.f1Score * 100 << "%\n\n"; */
+
+        // XGBOOST
+
+        XGBoost xgboost;
+
+        if (!xgboost.train(dataset, split.trainIndices))
+        {
+            std::cerr << "XGBoost training failed for Balanced dataset.\n";
+            return 1;
+        }
+
+        std::vector<std::uint8_t> predictions =
+            xgboost.predict(dataset, split.testIndices);
+
+        ClassificationMetrics metrics;
+
+        if (!Metrics::calculate(
+                dataset.labels,
+                split.testIndices,
+                predictions,
+                metrics))
+        {
+            std::cerr << "Metrics calculation failed for Balanced dataset.\n";
+            return 1;
+        }
+
+        std::cout << "\nXGBOOST - BALANCED DATASET\n\n";
+
+        std::cout << "True Positives: " << metrics.truePositive << "\n";
+        std::cout << "True Negatives: " << metrics.trueNegative << "\n";
+        std::cout << "False Positives: " << metrics.falsePositive << "\n";
+        std::cout << "False Negatives: " << metrics.falseNegative << "\n\n";
+
+        std::cout << "Accuracy: " << metrics.accuracy * 100 << "%\n";
+        std::cout << "Precision: " << metrics.precision * 100 << "%\n";
+        std::cout << "Recall: " << metrics.recall * 100 << "%\n";
+        std::cout << "F1 Score: " << metrics.f1Score * 100 << "%\n\n";
     }
 
     // -------------------- Imbalanced / PaySim dataset --------------------
@@ -124,7 +162,7 @@ int main() {
         }
 
         // RANDOM FOREST
-
+/*
         RandomForest randomForest;
 
         if(!randomForest.train(dataset, split)){
@@ -152,7 +190,45 @@ int main() {
         std::cout <<"Accuracy: " << metrics.accuracy *100 << "%\n";
         std::cout <<"Precision: " << metrics.precision * 100 << "%\n";
         std::cout <<"Recall: " << metrics.recall * 100 << "%\n";
-        std::cout <<"F1 Score: " << metrics.f1Score * 100 << "%\n";
+        std::cout <<"F1 Score: " << metrics.f1Score * 100 << "%\n"; */
+
+        // XGBOOST
+
+        XGBoost xgboost;
+
+        if (!xgboost.train(dataset, split.trainIndices))
+        {
+            std::cerr << "XGBoost training failed for Imbalanced dataset.\n";
+            return 1;
+        }
+
+        std::vector<std::uint8_t> predictions =
+            xgboost.predict(dataset, split.testIndices, 0.39f);
+
+        ClassificationMetrics metrics;
+
+        if (!Metrics::calculate(
+                dataset.labels,
+                split.testIndices,
+                predictions,
+                metrics))
+        {
+            std::cerr << "Metrics calculation failed for Imbalanced dataset.\n";
+            return 1;
+        }
+
+        std::cout << "\nXGBOOST - IMBALANCED DATASET\n\n";
+
+        std::cout << "True Positives: " << metrics.truePositive << "\n";
+        std::cout << "True Negatives: " << metrics.trueNegative << "\n";
+        std::cout << "False Positives: " << metrics.falsePositive << "\n";
+        std::cout << "False Negatives: " << metrics.falseNegative << "\n\n";
+
+        std::cout << "Accuracy: " << metrics.accuracy * 100 << "%\n";
+        std::cout << "Precision: " << metrics.precision * 100 << "%\n";
+        std::cout << "Recall: " << metrics.recall * 100 << "%\n";
+        std::cout << "F1 Score: " << metrics.f1Score * 100 << "%\n\n";
     }
+
     return 0;
 }
