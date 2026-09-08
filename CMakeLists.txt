@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # XGBoost'un kurulu olduğu klasör
-list(APPEND CMAKE_PREFIX_PATH "C:/Libraries/xgboost-install")
+list(APPEND CMAKE_PREFIX_PATH "C:/Libraries/xgboost-install-gpu")
 
 add_executable(FraudDetectionProject
         src/main.cpp
@@ -44,6 +44,6 @@ add_custom_command(
         TARGET FraudDetectionProject
         POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "C:/Libraries/xgboost-install/bin/xgboost.dll"
+        "C:/Libraries/xgboost-install-gpu/bin/xgboost.dll"
         $<TARGET_FILE_DIR:FraudDetectionProject>
 )

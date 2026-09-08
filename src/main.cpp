@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <chrono>
+#include <iomanip>
 
 #include "DataLoader.h"
 #include "DataReporter.h"
@@ -89,6 +91,9 @@ int main() {
 
         XGBoost xgboost;
 
+        std::cout << "\n========== XGBOOST BALANCED TIMING ==========\n";
+        auto tPipelineStart_bal = std::chrono::steady_clock::now();
+
         if (!xgboost.train(dataset, split.trainIndices))
         {
             std::cerr << "XGBoost training failed for Balanced dataset.\n";
@@ -100,6 +105,8 @@ int main() {
 
         ClassificationMetrics metrics;
 
+        auto tMetricsStart_bal = std::chrono::steady_clock::now();
+
         if (!Metrics::calculate(
                 dataset.labels,
                 split.testIndices,
@@ -109,6 +116,16 @@ int main() {
             std::cerr << "Metrics calculation failed for Balanced dataset.\n";
             return 1;
         }
+
+        auto tMetricsEnd_bal = std::chrono::steady_clock::now();
+        auto tPipelineEnd_bal = std::chrono::steady_clock::now();
+
+        std::cout << std::fixed << std::setprecision(6)
+                  << "  Metrics calculation       : "
+                  << std::chrono::duration<double>(tMetricsEnd_bal - tMetricsStart_bal).count() << " s\n";
+        std::cout << "  Total XGBoost pipeline    : "
+                  << std::chrono::duration<double>(tPipelineEnd_bal - tPipelineStart_bal).count() << " s\n";
+        std::cout << "==============================================\n";
 
         std::cout << "\nXGBOOST - BALANCED DATASET\n\n";
 
@@ -196,6 +213,9 @@ int main() {
 
         XGBoost xgboost;
 
+        std::cout << "\n========== XGBOOST IMBALANCED TIMING ==========\n";
+        auto tPipelineStart_imb = std::chrono::steady_clock::now();
+
         if (!xgboost.train(dataset, split.trainIndices))
         {
             std::cerr << "XGBoost training failed for Imbalanced dataset.\n";
@@ -207,6 +227,8 @@ int main() {
 
         ClassificationMetrics metrics;
 
+        auto tMetricsStart_imb = std::chrono::steady_clock::now();
+
         if (!Metrics::calculate(
                 dataset.labels,
                 split.testIndices,
@@ -216,6 +238,16 @@ int main() {
             std::cerr << "Metrics calculation failed for Imbalanced dataset.\n";
             return 1;
         }
+
+        auto tMetricsEnd_imb = std::chrono::steady_clock::now();
+        auto tPipelineEnd_imb = std::chrono::steady_clock::now();
+
+        std::cout << std::fixed << std::setprecision(6)
+                  << "  Metrics calculation       : "
+                  << std::chrono::duration<double>(tMetricsEnd_imb - tMetricsStart_imb).count() << " s\n";
+        std::cout << "  Total XGBoost pipeline    : "
+                  << std::chrono::duration<double>(tPipelineEnd_imb - tPipelineStart_imb).count() << " s\n";
+        std::cout << "================================================\n";
 
         std::cout << "\nXGBOOST - IMBALANCED DATASET\n\n";
 
