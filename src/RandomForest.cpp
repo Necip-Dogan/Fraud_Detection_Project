@@ -1,27 +1,28 @@
 #include "RandomForest.h"
-#include <opencv2/core.hpp>
+#include "Config.h"
 
 RandomForest::RandomForest(int treeCount, int maxDepth, int minSampleCount, std::uint32_t seed) :
     treeCount(treeCount), maxDepth(maxDepth), minSampleCount(minSampleCount), seed(seed) 
 {
     model = cv::ml::RTrees::create();
-    model->setActiveVarCount(8); // Set the number of features to consider at each split
+    model->setActiveVarCount(RF_ACTIVE_VAR_COUNT);
 
-    cv::Mat priors = (cv::Mat_<float>(1, 2) << 1.0f, 3.0f); // Adjust the prior for the minority class
+    cv::Mat priors = (cv::Mat_<float>(1, 2) << RF_NORMAL_PRIOR, RF_FRAUD_PRIOR); // Adjust the prior for the minority class
     model->setPriors(priors);
 
     model->setMaxDepth(maxDepth);
     model->setMinSampleCount(minSampleCount);
-    model->setTermCriteria(cv::TermCriteria(cv::TermCriteria::MAX_ITER, treeCount, 0.01));
+    model->setTermCriteria(cv::TermCriteria(cv::TermCriteria::MAX_ITER, treeCount, RF_TERM_EPSILON));
 }
 
 cv::Mat RandomForest::createSamples(const ProcessedDataset& dataset, const std::vector<std::size_t>& indices) const{
     cv::Mat samples(static_cast<int>(indices.size()), static_cast<int>(dataset.featureCount), CV_32F);
     for (std::size_t row = 0; row < indices.size(); ++row) {
         const std::size_t datasetIndex = indices[row];
+        float* rowPtr = samples.ptr<float>(static_cast<int>(row));
 
         for(std::size_t column = 0; column < dataset.featureCount; ++column){
-            samples.at<float>(static_cast<int>(row), static_cast<int>(column)) = static_cast<float>(dataset.features[datasetIndex * dataset.featureCount + column]);
+            rowPtr[column] = dataset.features[datasetIndex * dataset.featureCount + column];
         }
     }
     return samples;
@@ -32,7 +33,7 @@ cv::Mat RandomForest::createLabels(const ProcessedDataset& dataset, const std::v
 
     for (std::size_t row = 0; row < indices.size(); ++row){
         const std::size_t datasetIndex = indices[row];
-        labels.at<int>(static_cast<int>(row), 0) = static_cast<int>(dataset.labels[datasetIndex]);
+        labels.ptr<int>(static_cast<int>(row))[0] = static_cast<int>(dataset.labels[datasetIndex]);
     }
     return labels;
 }
@@ -60,7 +61,6 @@ bool RandomForest::predict(
     cv::Mat votes;
     model->getVotes(samples, votes, 0);
 
-    // İlk satırda class değerleri var. Fraud class'ının (1) sütununu bul.
     int fraudColumn = -1;
 
     for (int col = 0; col < votes.cols; ++col) {
@@ -76,9 +76,8 @@ bool RandomForest::predict(
     predictions.clear();
     predictions.reserve(indices.size());
 
-    constexpr float fraudThreshold = 0.30f;
+    constexpr float fraudThreshold = RF_FRAUD_THRESHOLD;
 
-    // 0. satır class isimleri olduğu için 1'den başlıyoruz.
     for (int row = 1; row < votes.rows; ++row) {
 
         int totalVotes = 0;

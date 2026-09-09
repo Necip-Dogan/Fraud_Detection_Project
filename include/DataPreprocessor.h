@@ -11,7 +11,7 @@ enum class DatasetType {
 };
 
 struct ProcessedDataset{
-    std::vector<double> features;
+    std::vector<float> features;
     std::vector<std::uint8_t> labels;
     std::size_t featureCount = 0;
 };

@@ -1,11 +1,9 @@
 #include "XGBoost.h"
+#include "Config.h"
 
 #include <stdexcept>
 #include <string>
 #include <limits>
-#include <chrono>
-#include <iostream>
-#include <iomanip>
 
 XGBoost::XGBoost(){
     checkXGBoost(XGBoosterCreate(nullptr, 0, &booster_));
@@ -49,17 +47,15 @@ bool XGBoost::train(const ProcessedDataset& dataset, const std::vector<std::size
 
     checkXGBoost(XGDMatrixSetFloatInfo(dtrain, "label", labelsFloat.ptr<float>(), labelsFloat.total()));
 
-    // ---- D) XGBoost parameter setup ----
     checkXGBoost(XGBoosterSetParam(booster_, "objective", "binary:logistic"));
     checkXGBoost(XGBoosterSetParam(booster_, "eval_metric", "logloss"));
     checkXGBoost(XGBoosterSetParam(booster_, "tree_method", "hist"));
     checkXGBoost(XGBoosterSetParam(booster_, "device", "cuda"));
-    checkXGBoost(XGBoosterSetParam(booster_, "max_depth", "6"));
-    checkXGBoost(XGBoosterSetParam(booster_, "eta", "0.3"));
-    checkXGBoost(XGBoosterSetParam(booster_, "scale_pos_weight", "1.6"));
+    checkXGBoost(XGBoosterSetParam(booster_, "max_depth", std::to_string(XGB_MAX_DEPTH).c_str()));
+    checkXGBoost(XGBoosterSetParam(booster_, "eta", std::to_string(XGB_ETA).c_str()));
+    checkXGBoost(XGBoosterSetParam(booster_, "scale_pos_weight", std::to_string(XGB_SCALE_POS_WEIGHT).c_str()));
 
-    // ---- E) Boosting loop ----
-    int numBoostRound = 100;
+    int numBoostRound = XGB_NUM_BOOST_ROUND;
     for(int i = 0; i < numBoostRound; ++i){
         checkXGBoost(XGBoosterUpdateOneIter(booster_, i, dtrain));
     }
@@ -140,7 +136,7 @@ bool XGBoost::createMatrices(const ProcessedDataset& dataset, const std::vector<
 
             if(featureIndex >= dataset.features.size()) return false;
 
-            featuresMat.at<float>(static_cast<int>(i), static_cast<int>(j)) =static_cast<float>(dataset.features[featureIndex]);
+            featuresMat.at<float>(static_cast<int>(i), static_cast<int>(j)) = dataset.features[featureIndex];
         }
         if(labels != nullptr){
             labels->at<float>(static_cast<int>(i), 0) = static_cast<float>(dataset.labels[datasetRow]);

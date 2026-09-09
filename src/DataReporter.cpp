@@ -18,4 +18,20 @@ void DataReporter::printStats(const std::string_view datasetName, const DatasetS
 
     std::cout << "Fraud Percentage : " << fraudPercentage << "%\n";
     std::cout << "Normal Percentage : " << normalPercentage << "%\n";
+
+}
+
+    void DataReporter::printMetrics(const std::string& label, const ClassificationMetrics& metrics) {
+    std::cout << "=== " << label << " ===\n\n";
+    std::cout << "True Positives: " << metrics.truePositive << "\n";
+    std::cout << "True Negatives: " << metrics.trueNegative << "\n";
+    std::cout << "False Positives: " << metrics.falsePositive << "\n";
+    std::cout << "False Negatives: " << metrics.falseNegative << "\n\n";
+
+    std::cout << "Accuracy: " << metrics.accuracy * 100 << "%\n";
+    std::cout << "Precision: " << metrics.precision * 100 << "%\n";
+    std::cout << "Recall: " << metrics.recall * 100 << "%\n";
+    std::cout << "F1 Score: " << metrics.f1Score * 100 << "%\n\n";
+
+
 }

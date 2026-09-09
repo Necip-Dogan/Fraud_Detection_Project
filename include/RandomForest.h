@@ -2,6 +2,7 @@
 
 #include "DataPreprocessor.h"
 #include "DatasetSplitter.h"
+#include "Config.h"
 
 #include <opencv2/ml.hpp>
 
@@ -22,7 +23,7 @@ private:
     cv::Mat createLabels(const ProcessedDataset& dataset, const std::vector<std::size_t>& indices) const;
 
 public:
-    RandomForest( int treeCount = 5, int maxDepth = 20, int minSampleCount = 2, std::uint32_t seed = 42);
+    RandomForest( int treeCount = RF_TREE_COUNT, int maxDepth = RF_MAX_DEPTH, int minSampleCount = RF_MIN_SAMPLE_COUNT, std::uint32_t seed = SEED);
 
     bool train(const ProcessedDataset& dataset, const DatasetSplit& split);
     bool predict(const ProcessedDataset& dataset, const std::vector<std::size_t>& indices, std::vector<std::uint8_t>& predictions);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Config.h"
+
 #include <cstddef>
 #include <vector>
 #include <cstdint>
@@ -12,5 +14,5 @@ struct DatasetSplit {
 
 class DatasetSplitter {
 public:
-    static bool stratifiedSplit(const std::vector<std::uint8_t>& labels, double trainRatio, double validationRatio, DatasetSplit& split, std::uint32_t seed = 42);
+    static bool stratifiedSplit(const std::vector<std::uint8_t>& labels, double trainRatio, double validationRatio, DatasetSplit& split, std::uint32_t seed = SEED);
 };

@@ -10,20 +10,21 @@ list(APPEND CMAKE_PREFIX_PATH "C:/Libraries/xgboost-install-gpu")
 
 add_executable(FraudDetectionProject
         src/main.cpp
-        include/DataLoader.h
+        include/Config.h
+        include/Pipeline.h
         include/DataReporter.h
         include/DataPreprocessor.h
         include/DatasetSplitter.h
         include/Metrics.h
         include/RandomForest.h
         include/XGBoost.h
-        src/DataLoader.cpp
+        src/Pipeline.cpp
         src/DataReporter.cpp
         src/DataPreprocessor.cpp
         src/DatasetSplitter.cpp
         src/Metrics.cpp
         src/RandomForest.cpp
-        src/XGboost.cpp
+        src/XGBoost.cpp
 )
 
 target_include_directories(FraudDetectionProject PRIVATE include)
