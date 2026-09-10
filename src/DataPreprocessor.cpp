@@ -28,8 +28,8 @@ bool DataPreprocessor::processCreditCardRow(const std::string& line, ProcessedDa
 
     std::istringstream ss(line);
     std::string token;
-    std::array<float, 29> features; // V1 to V28 + Amount
-    std::uint8_t label;
+    std::array<float, 29> features{}; // V1 to V28 + Amount
+    std::uint8_t label = 0;
 
     std::size_t columnIndex = 0;
 
@@ -47,7 +47,7 @@ bool DataPreprocessor::processCreditCardRow(const std::string& line, ProcessedDa
             columnIndex++;
         }
     }
-    catch(const std::exception& e) {
+    catch(const std::exception&) {
         return false;
     }
 
@@ -99,7 +99,7 @@ bool DataPreprocessor::processPaySimRow(const std::string& line, ProcessedDatase
             columnIndex++;
         }
     }
-    catch(const std::exception& e) {
+    catch(const std::exception&) {
         return false;
     }
     if(columnIndex != 11) return false;

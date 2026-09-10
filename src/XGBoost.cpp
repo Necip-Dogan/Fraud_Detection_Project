@@ -5,6 +5,24 @@
 #include <string>
 #include <limits>
 
+namespace {
+class DMatrixGuard {
+public:
+    DMatrixGuard() = default;
+    ~DMatrixGuard() {
+        if (handle_ != nullptr) { XGDMatrixFree(handle_); }
+    }
+    DMatrixGuard(const DMatrixGuard&) = delete;
+    DMatrixGuard& operator=(const DMatrixGuard&) = delete;
+
+    DMatrixHandle get() const { return handle_; }
+    DMatrixHandle* out() { return &handle_; }
+private:
+    DMatrixHandle handle_ = nullptr;
+};
+
+}
+
 XGBoost::XGBoost(){
     checkXGBoost(XGBoosterCreate(nullptr, 0, &booster_));
 }
@@ -29,23 +47,13 @@ bool XGBoost::train(const ProcessedDataset& dataset, const std::vector<std::size
 
     if (!createMatrices(dataset, trainIndices, trainData, &trainLabels)) return false;
 
-    cv::Mat dataFloat;
-    cv::Mat labelsFloat;
-    trainData.convertTo(dataFloat, CV_32F);
-    trainLabels.convertTo(labelsFloat, CV_32F);
+    DMatrixGuard dtrain;
+    checkXGBoost(XGDMatrixCreateFromMat(trainData.ptr<float>(), trainData.rows, trainData.cols, std::numeric_limits<float>::quiet_NaN(), dtrain.out()));
 
-    if(!dataFloat.isContinuous())
-        dataFloat = dataFloat.clone();
-    if(!labelsFloat.isContinuous())
-        labelsFloat = labelsFloat.clone();
-
-    DMatrixHandle dtrain = nullptr;
-    checkXGBoost(XGDMatrixCreateFromMat(dataFloat.ptr<float>(), dataFloat.rows, dataFloat.cols, std::numeric_limits<float>::quiet_NaN(), &dtrain));
-
-    if(dataFloat.rows != labelsFloat.total())
+    if(trainData.rows != trainLabels.total())
         throw std::runtime_error("Number of rows in trainData must match number of elements in trainLabels");
 
-    checkXGBoost(XGDMatrixSetFloatInfo(dtrain, "label", labelsFloat.ptr<float>(), labelsFloat.total()));
+    checkXGBoost(XGDMatrixSetFloatInfo(dtrain.get(), "label", trainLabels.ptr<float>(), trainLabels.total()));
 
     checkXGBoost(XGBoosterSetParam(booster_, "objective", "binary:logistic"));
     checkXGBoost(XGBoosterSetParam(booster_, "eval_metric", "logloss"));
@@ -57,24 +65,16 @@ bool XGBoost::train(const ProcessedDataset& dataset, const std::vector<std::size
 
     int numBoostRound = XGB_NUM_BOOST_ROUND;
     for(int i = 0; i < numBoostRound; ++i){
-        checkXGBoost(XGBoosterUpdateOneIter(booster_, i, dtrain));
+        checkXGBoost(XGBoosterUpdateOneIter(booster_, i, dtrain.get()));
     }
-
-    checkXGBoost(XGDMatrixFree(dtrain));
 
     return true;
 }
 
 std::vector<float> XGBoost::predictProbabilities(const cv::Mat& testData) const{
 
-    cv::Mat dataFloat;
-    testData.convertTo(dataFloat, CV_32F);
-
-    if(!dataFloat.isContinuous())
-        dataFloat = dataFloat.clone();
-
-    DMatrixHandle dtest = nullptr;
-    checkXGBoost(XGDMatrixCreateFromMat(dataFloat.ptr<float>(), dataFloat.rows, dataFloat.cols, std::numeric_limits<float>::quiet_NaN(), &dtest));
+    DMatrixGuard dtest;
+    checkXGBoost(XGDMatrixCreateFromMat(testData.ptr<float>(), testData.rows, testData.cols, std::numeric_limits<float>::quiet_NaN(), dtest.out()));
 
     bst_ulong const* outShape = nullptr;
     bst_ulong outDim = 0;
@@ -82,13 +82,13 @@ std::vector<float> XGBoost::predictProbabilities(const cv::Mat& testData) const{
 
     const char* config = R"({"type":0,"training":false,"iteration_begin":0,"iteration_end":0,"strict_shape":false})";
 
-    checkXGBoost(XGBoosterPredictFromDMatrix(booster_, dtest, config, &outShape, &outDim, &outResult));
+    checkXGBoost(XGBoosterPredictFromDMatrix(booster_, dtest.get(), config, &outShape, &outDim, &outResult));
 
     bst_ulong outputCount = 1;
     for(bst_ulong i = 0; i < outDim; ++i){
         outputCount *= outShape[i];
     }
-    if(outputCount != static_cast<bst_ulong>(dataFloat.rows))
+    if(outputCount != static_cast<bst_ulong>(testData.rows))
         throw std::runtime_error("Unexpected output size from XGBoost prediction");
 
     std::vector<float>probabilities;
@@ -96,8 +96,6 @@ std::vector<float> XGBoost::predictProbabilities(const cv::Mat& testData) const{
     for(bst_ulong i = 0; i < outputCount; ++i){
         probabilities.push_back(outResult[i]);
     }
-
-    checkXGBoost(XGDMatrixFree(dtest));
 
     return probabilities;
 }

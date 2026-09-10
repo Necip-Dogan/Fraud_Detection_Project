@@ -53,7 +53,7 @@ bool Pipeline::run(
 
     // ---- RANDOM FOREST ----
     RandomForest randomForest;
-    if (!randomForest.train(dataset, split)) {
+    if (!randomForest.train(dataset, split.trainIndices)) {
         std::cerr << "Random Forest training failed for " << datasetName << "\n";
         return false;
     }

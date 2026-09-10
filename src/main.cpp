@@ -5,6 +5,7 @@
 #include "DataPreprocessor.h"
 
 int main() {
+
     std::cout << "\nFRAUD DETECTION SYSTEM\n\n";
 
     if (!Pipeline::run(BALANCED_DATA_PATH, "BalancedData.csv", DatasetType::CreditCard,

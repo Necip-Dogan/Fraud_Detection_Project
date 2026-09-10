@@ -1,4 +1,5 @@
 #pragma once
+
 #include <cstddef>
 #include <cstdint>
 
@@ -36,3 +37,4 @@ inline constexpr double XGB_SCALE_POS_WEIGHT = 1.6;
 inline constexpr int XGB_NUM_BOOST_ROUND = 100;
 inline constexpr float XGB_THRESHOLD_BALANCED = 0.5f;
 inline constexpr float XGB_THRESHOLD_IMBALANCED = 0.39f;
+

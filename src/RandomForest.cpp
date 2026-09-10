@@ -37,12 +37,12 @@ cv::Mat RandomForest::createLabels(const ProcessedDataset& dataset, const std::v
     }
     return labels;
 }
-bool RandomForest::train(const ProcessedDataset& dataset, const DatasetSplit& split){
-    if(dataset.featureCount == 0 || split.trainIndices.empty()) return false;
+bool RandomForest::train(const ProcessedDataset& dataset, const std::vector<std::size_t>& trainIndices) {
+    if(dataset.featureCount == 0 || trainIndices.empty()) return false;
     
     cv::setRNGSeed(static_cast<int>(seed));
-    cv::Mat samples = createSamples(dataset, split.trainIndices);
-    cv::Mat labels = createLabels(dataset, split.trainIndices);
+    cv::Mat samples = createSamples(dataset, trainIndices);
+    cv::Mat labels = createLabels(dataset, trainIndices);
 
     return model->train(samples, cv::ml::ROW_SAMPLE, labels);
 
