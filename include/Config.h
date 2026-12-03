@@ -37,4 +37,37 @@ inline constexpr double XGB_SCALE_POS_WEIGHT = 1.6;
 inline constexpr int XGB_NUM_BOOST_ROUND = 100;
 inline constexpr float XGB_THRESHOLD_BALANCED = 0.5f;
 inline constexpr float XGB_THRESHOLD_IMBALANCED = 0.39f;
+inline constexpr const char* XGB_DEVICE = "cuda";
+
+// ----- AutoEncoder -----
+inline constexpr int AE_EPOCHS_BALANCED = 100;
+inline constexpr int AE_EPOCHS_PAYSIM = 50;
+inline constexpr std::int64_t AE_BATCH_SIZE = 2048;
+inline constexpr double AE_LEARNING_RATE = 1e-3;
+inline constexpr std::int64_t AE_HIDDEN1 = 64;
+inline constexpr std::int64_t AE_HIDDEN2 = 32;
+inline constexpr std::int64_t AE_LATENT_BALANCED = 8;
+inline constexpr std::int64_t AE_LATENT_PAYSIM = 4;
+inline constexpr double AE_PERCENTILE = 99.5;
+
+// ----- GRU Classifier -----
+inline constexpr int GRU_EPOCHS_BALANCED = 100;
+inline constexpr int GRU_EPOCHS_PAYSIM = 100;
+inline constexpr std::int64_t GRU_BATCH_SIZE = 2048;
+inline constexpr double GRU_LEARNING_RATE_BALANCED = 1e-2;
+inline constexpr double GRU_LEARNING_RATE_PAYSIM = 3e-3;
+inline constexpr std::int64_t GRU_HIDDEN_SIZE = 32;
+inline constexpr std::int64_t GRU_HEAD_SIZE = 16;
+inline constexpr double GRU_POSITIVE_WEIGHT_BALANCED = 1.0;
+inline constexpr double GRU_POSITIVE_WEIGHT_PAYSIM = 10.0;
+
+// ---- Output directories ----
+inline constexpr const char* MODELS_DIRECTORY = "Models";
+inline constexpr const char* RESULTS_DIRECTORY = "Results";
+
+// ----- Model Run Flags -----
+inline constexpr bool RUN_RF = true;
+inline constexpr bool RUN_XGB = true;
+inline constexpr bool RUN_AE = true;
+inline constexpr bool RUN_GRU = true;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Metrics.h"
-#include <string>
+#include "RankingMetrics.h"
 #include <string_view>
 
 struct DatasetStats {
@@ -13,5 +13,6 @@ struct DatasetStats {
 class DataReporter {
 public:
     static void printStats (std::string_view datasetName, const DatasetStats& datasetStats);
-    static void printMetrics (const std::string& label, const ClassificationMetrics& metrics);
+    static void printMetrics (const std::string_view label, const ClassificationMetrics& metrics);
+    static void printRankingMetrics (const RankingResult& rankingResult);
 };

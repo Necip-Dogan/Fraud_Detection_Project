@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <limits>
+#include <algorithm>
 
 namespace {
 class DMatrixGuard {
@@ -45,6 +46,8 @@ bool XGBoost::train(const ProcessedDataset& dataset, const std::vector<std::size
     cv::Mat trainData;
     cv::Mat trainLabels;
 
+    isTrained_ = false;
+
     if (!createMatrices(dataset, trainIndices, trainData, &trainLabels)) return false;
 
     DMatrixGuard dtrain;
@@ -58,15 +61,18 @@ bool XGBoost::train(const ProcessedDataset& dataset, const std::vector<std::size
     checkXGBoost(XGBoosterSetParam(booster_, "objective", "binary:logistic"));
     checkXGBoost(XGBoosterSetParam(booster_, "eval_metric", "logloss"));
     checkXGBoost(XGBoosterSetParam(booster_, "tree_method", "hist"));
-    checkXGBoost(XGBoosterSetParam(booster_, "device", "cuda"));
+    checkXGBoost(XGBoosterSetParam(booster_, "device", XGB_DEVICE));
     checkXGBoost(XGBoosterSetParam(booster_, "max_depth", std::to_string(XGB_MAX_DEPTH).c_str()));
     checkXGBoost(XGBoosterSetParam(booster_, "eta", std::to_string(XGB_ETA).c_str()));
     checkXGBoost(XGBoosterSetParam(booster_, "scale_pos_weight", std::to_string(XGB_SCALE_POS_WEIGHT).c_str()));
+    checkXGBoost(XGBoosterSetParam(booster_, "seed", std::to_string(SEED).c_str()));
 
     int numBoostRound = XGB_NUM_BOOST_ROUND;
     for(int i = 0; i < numBoostRound; ++i){
         checkXGBoost(XGBoosterUpdateOneIter(booster_, i, dtrain.get()));
     }
+
+    isTrained_ = true;
 
     return true;
 }
@@ -100,17 +106,25 @@ std::vector<float> XGBoost::predictProbabilities(const cv::Mat& testData) const{
     return probabilities;
 }
 
-std::vector<std::uint8_t> XGBoost::predict(const ProcessedDataset& dataset, const std::vector<std::size_t>& testIndices, float threshold) const{
+std::vector<float> XGBoost::predictScores(const ProcessedDataset& processedDataset, const std::vector<std::size_t>& indices) const {
+    if(!isTrained())
+        throw std::runtime_error("XGBoost model is not trained. Call train() before predict().");
+
     cv::Mat testData;
 
-    if (!createMatrices(dataset, testIndices, testData))
+    if (!createMatrices(processedDataset, indices, testData))
         throw std::runtime_error("Failed to create XGBoost test matrix");
 
-    std::vector<float> probabilities = predictProbabilities(testData);
+    return predictProbabilities(testData);
+}
+
+std::vector<std::uint8_t> XGBoost::predict(const ProcessedDataset& processedDataset, const std::vector<std::size_t>& testIndices, float threshold) const{
+    const std::vector<float> probabilities = predictScores(processedDataset, testIndices);
 
     std::vector<std::uint8_t> predictions;
     predictions.reserve(probabilities.size());
-    for(float prob : probabilities){
+
+    for(const float prob : probabilities){
         predictions.push_back(prob >= threshold ? 1 : 0);
     }
     return predictions;
@@ -129,16 +143,19 @@ bool XGBoost::createMatrices(const ProcessedDataset& dataset, const std::vector<
 
         if(datasetRow>= dataset.labels.size()) return false;
 
-        for(std::size_t j = 0; j < dataset.featureCount; ++j){
-            const std::size_t featureIndex = datasetRow * dataset.featureCount + j;
+        const std::size_t rowOffset = datasetRow * dataset.featureCount;
+        if(rowOffset + dataset.featureCount > dataset.features.size())
+            return false;
 
-            if(featureIndex >= dataset.features.size()) return false;
+        std::copy_n(&dataset.features[rowOffset], dataset.featureCount, featuresMat.ptr<float>(static_cast<int>(i)));
 
-            featuresMat.at<float>(static_cast<int>(i), static_cast<int>(j)) = dataset.features[featureIndex];
-        }
         if(labels != nullptr){
             labels->at<float>(static_cast<int>(i), 0) = static_cast<float>(dataset.labels[datasetRow]);
         }
     }
     return true;
+}
+
+bool XGBoost::isTrained() const {
+    return booster_ != nullptr && isTrained_;
 }

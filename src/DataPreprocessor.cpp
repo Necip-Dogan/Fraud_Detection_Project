@@ -4,6 +4,10 @@
 #include <array>
 #include <exception>
 
+
+// ----- ENCODE TRANSACTION TYPE -----
+// Spesific Function to PaySim Dataset to encode the transaction type into a one-hot encoded vector
+
 int DataPreprocessor::encodeTransactionType(const std::string& type){
     if (type == "CASH_IN") return 0;
     else if(type == "CASH_OUT") return 1;
@@ -12,6 +16,10 @@ int DataPreprocessor::encodeTransactionType(const std::string& type){
     else if(type == "TRANSFER") return 4;
     else return -1;
 }
+
+
+// ----- PROCESS ROW -----
+// This function determines which dataset type is being processed and calls the appropriate processing function (processCreditCardRow or processPaySimRow) based on the dataset type.
 
 bool DataPreprocessor::processRow(const std::string& line, DatasetType datasetType, ProcessedDataset& dataset){
     switch (datasetType) {
@@ -23,6 +31,9 @@ bool DataPreprocessor::processRow(const std::string& line, DatasetType datasetTy
             return false;
     }
 }
+
+
+// ----- BALANCED DATASET PROCESSING -----
 
 bool DataPreprocessor::processCreditCardRow(const std::string& line, ProcessedDataset& dataset){
 
@@ -42,7 +53,10 @@ bool DataPreprocessor::processCreditCardRow(const std::string& line, ProcessedDa
                 features[columnIndex - 1] = std::stof(token);
             }
             else if(columnIndex == 30){
-                label = static_cast<std::uint8_t>(std::stoi(token));
+                int parsedLabel = std::stoi(token);
+                if(parsedLabel != 0 && parsedLabel != 1)
+                    return false; // Invalid label
+                label = static_cast<std::uint8_t>(parsedLabel);
             }
             columnIndex++;
         }
@@ -51,6 +65,7 @@ bool DataPreprocessor::processCreditCardRow(const std::string& line, ProcessedDa
         return false;
     }
 
+    // Num of columns control
     if(columnIndex != 31) {
         return false;
     }
@@ -60,6 +75,9 @@ bool DataPreprocessor::processCreditCardRow(const std::string& line, ProcessedDa
     dataset.featureCount = 29; // V1 to V28 + Amount
     return true;   
 }
+
+
+// ----- IMBALANCED DATASET PROCESSING -----
 
 bool DataPreprocessor::processPaySimRow(const std::string& line, ProcessedDataset& dataset){
     std::istringstream ss(line);

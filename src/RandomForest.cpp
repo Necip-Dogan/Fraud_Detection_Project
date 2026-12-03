@@ -37,6 +37,7 @@ cv::Mat RandomForest::createLabels(const ProcessedDataset& dataset, const std::v
     }
     return labels;
 }
+
 bool RandomForest::train(const ProcessedDataset& dataset, const std::vector<std::size_t>& trainIndices) {
     if(dataset.featureCount == 0 || trainIndices.empty()) return false;
     
@@ -48,18 +49,14 @@ bool RandomForest::train(const ProcessedDataset& dataset, const std::vector<std:
 
 }
 
-bool RandomForest::predict(
-    const ProcessedDataset& dataset,
-    const std::vector<std::size_t>& indices,
-    std::vector<std::uint8_t>& predictions)
-{
-    if (!isTrained() || dataset.featureCount == 0 || indices.empty())
+bool RandomForest::predictScores(const ProcessedDataset& processedDataset, const std::vector<std::size_t>& indices, std::vector<float>& scores) const {
+    if (!isTrained() || processedDataset.featureCount == 0 || indices.empty())
         return false;
 
-    cv::Mat samples = createSamples(dataset, indices);
+    cv::Mat samples = createSamples(processedDataset, indices);
 
     cv::Mat votes;
-    model->getVotes(samples, votes, 0);
+    model -> getVotes(samples, votes, 0);
 
     int fraudColumn = -1;
 
@@ -73,29 +70,34 @@ bool RandomForest::predict(
     if (fraudColumn == -1)
         return false;
 
-    predictions.clear();
-    predictions.reserve(indices.size());
-
-    constexpr float fraudThreshold = RF_FRAUD_THRESHOLD;
+    scores.clear();
+    scores.reserve(indices.size());
 
     for (int row = 1; row < votes.rows; ++row) {
-
         int totalVotes = 0;
 
-        for (int col = 0; col < votes.cols; ++col) {
+        for (int col = 0; col < votes.cols; ++col)
             totalVotes += votes.at<int>(row, col);
-        }
 
-        int fraudVotes = votes.at<int>(row, fraudColumn);
+        const int fraudVotes = votes.at<int>(row, fraudColumn);
 
-        float fraudRatio =
-            static_cast<float>(fraudVotes) /
-            static_cast<float>(totalVotes);
-
-        predictions.push_back(
-            static_cast<std::uint8_t>(fraudRatio >= fraudThreshold)
-        );
+        scores.push_back(static_cast<float>(fraudVotes) / static_cast<float>(totalVotes));
     }
+
+    return true;
+}
+
+bool RandomForest::predict(const ProcessedDataset& processedDataset, const std::vector<std::size_t>& indices, std::vector<std::uint8_t>& predictions) const {
+    std::vector<float> scores;
+
+    if (!predictScores(processedDataset, indices, scores))
+        return false;
+
+    predictions.clear();
+    predictions.reserve(scores.size());
+
+    for (const float score : scores)
+        predictions.push_back(static_cast<std::uint8_t>(score >= RF_FRAUD_THRESHOLD));
 
     return true;
 }

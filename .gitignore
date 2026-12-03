@@ -1,15 +1,11 @@
-# Datasets
-Datas/
-*.csv
+# Önce her şeyi yoksay
+*
 
-# Build
-build/
-CMakeFiles/
-CMakeCache.txt
-*.exe
-*.o
-*.obj
-
-# IDE
-.idea/
-.vscode/
+# Sadece takip edilmesini istediğimiz dosya ve klasörlere izin ver
+!.gitignore
+!README.md
+!CMakeLists.txt
+!include/
+!include/**
+!src/
+!src/**
