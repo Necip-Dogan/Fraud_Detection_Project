@@ -146,5 +146,5 @@ All settings are in `include/Config.h`:
 - Results are from a single random seed.
 - The split is random, not temporal; in a real system a model is trained on past transactions and applied to future ones.
 - The GRU reads the features of one transaction as a sequence; the data has no real time order between them. Using sequences of an account's transactions is left for future work.
-- PaySim is a simulated dataset. Its description notes that fraudulent transactions are cancelled by the simulator, which affects the balance columns; the models here use these columns, so the PaySim results may be optimistic.
+- PaySim is a simulated dataset. Its description notes that fraudulent transactions are cancelled by the simulator, which affects the balance columns; the models here use these columns, so the absolute PaySim results may be optimistic. All models use the same inputs, so the comparison between them is not affected.
 - Random Forest runs on the CPU while the other models run on the GPU, so training times are not directly comparable.
